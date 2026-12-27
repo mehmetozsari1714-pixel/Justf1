@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>F1 2026 Sezonu - Ultimate Grid</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #0b0b0e;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #game-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #111;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            background: #2b2b30;
+            width: 100%;
+            height: 100%;
+        }
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(11, 11, 14, 0.98);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            z-index: 10;
+            padding: 12px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        h1 {
+            color: #e10600;
+            font-size: 20px;
+            margin: 8px 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .section-title {
+            font-size: 12px;
+            color: #e10600;
+            font-weight: bold;
+            margin: 10px 0 4px 0;
+            text-transform: uppercase;
+            width: 100%;
+            text-align: left;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            width: 100%;
+        }
+        #track-grid {
+            max-height: 110px;
+            overflow-y: auto;
+        }
+        #driver-grid {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .card {
+            background: #1f1f26;
+            border: 2px solid #333;
+            border-radius: 6px;
+            padding: 6px 8px;
+            cursor: pointer;
+            text-align: left;
+        }
+        .card.selected {
+            border-color: #e10600;
+            background: rgba(225, 6, 0, 0.25);
+        }
+        .card .name {
+            font-weight: bold;
+            font-size: 11px;
+            color: #fff;
+        }
+        .card .sub {
+            font-size: 9px;
+            color: #aaa;
+            margin-top: 2px;
+        }
+        .btn {
+            background: #e10600;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+            margin: 12px 0;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(225, 6, 0, 0.4);
+        }
+        .btn:active {
+            transform: scale(0.95);
+            background: #c20500;
+        }
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 5;
+            font-weight: bold;
+            font-size: 11px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+        .hud-box {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 4px 8px;
+            border-radius: 4px;
+            border-left: 3px solid #e10600;
+        }
+        #controls-hint {
+            position: absolute;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 11px;
+            color: rgba(255,255,255,0.6);
+            pointer-events: none;
+            z-index: 5;
+            text-shadow: 1px 1px 2px #000;
+        }
+        #start-lights-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 15;
+        }
+        .lights-box {
+            display: flex;
+            gap: 10px;
+            background: #111;
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 2px solid #333;
+            margin-bottom: 15px;
+        }
+        .light-bulb {
+            width: 26px;
+            height: 26px;
+            background: #330000;
+            border-radius: 50%;
+            box-shadow: inset 0 0 4px rgba(0,0,0,0.8);
+        }
+        .light-bulb.active {
+            background: #ff0000;
+            box-shadow: 0 0 12px #ff0000, inset 0 0 4px #ff6666;
+        }
+        #lights-text {
+            font-size: 22px;
+            font-weight: bold;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- ANA MENU -->
+    <div id="menu-screen" class="screen">
+        <h1>F1 2026 Sezonu</h1>
+        
+        <div class="section-title">Pist Seçimi</div>
+        <div class="grid-container" id="track-grid"></div>
+
+        <div class="section-title">Pilotunu Seç (2026 Grid)</div>
+        <div class="grid-container" id="driver-grid"></div>
+
+        <button class="btn" id="start-btn">Yarışı Başlat</button>
+    </div>
+
+    <!-- 5 IŞIK START EKRANI -->
+    <div id="start-lights-screen">
+        <div class="lights-box">
+            <div class="light-bulb" id="l1"></div>
+            <div class="light-bulb" id="l2"></div>
+            <div class="light-bulb" id="l3"></div>
+            <div class="light-bulb" id="l4"></div>
+            <div class="light-bulb" id="l5"></div>
+        </div>
+        <div id="lights-text">Işıkları Bekle...</div>
+    </div>
+
+    <!-- OYUN BITTI EKRANI -->
+    <div id="gameover-screen" class="screen" style="display: none; justify-content: center; align-items: center;">
+        <h1 id="go-title">Yarış Bitti</h1>
+        <p id="go-stats" style="margin: 15px 0; font-size: 14px; line-height: 1.5;"></p>
+        <button class="btn" id="restart-btn">Yeniden Başla</button>
+    </div>
+
+    <!-- OYUN ICI HUD -->
+    <div id="hud" style="display: none;">
+        <div class="hud-box" id="hud-track">Pist: -</div>
+        <div class="hud-box" id="hud-driver">Pilot: -</div>
+        <div class="hud-box" id="hud-speed">Hız: 0 km/s</div>
+        <div class="hud-box" id="hud-score">Skor: 0</div>
+    </div>
+
+    <div id="controls-hint" style="display: none;">Parmak/Fare ile kaydırarak aracı yönlendir</div>
+
+    <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+    const drivers = [
+        { name: "Max Verstappen", team: "Red Bull Racing", color: "#3671C6" },
+        { name: "Isack Hadjar", team: "Red Bull Racing", color: "#3671C6" },
+        { name: "George Russell", team: "Mercedes", color: "#27F4D2" },
+        { name: "Kimi Antonelli", team: "Mercedes", color: "#27F4D2" },
+        { name: "Charles Leclerc", team: "Ferrari", color: "#E8002D" },
+        { name: "Lewis Hamilton", team: "Ferrari", color: "#E8002D" },
+        { name: "Lando Norris", team: "McLaren", color: "#FF8000" },
+        { name: "Oscar Piastri", team: "McLaren", color: "#FF8000" },
+        { name: "Fernando Alonso", team: "Aston Martin", color: "#229971" },
+        { name: "Lance Stroll", team: "Aston Martin", color: "#229971" },
+        { name: "Pierre Gasly", team: "Alpine", color: "#0093CC" },
+        { name: "Franco Colapinto", team: "Alpine", color: "#0093CC" },
+        { name: "Carlos Sainz", team: "Williams", color: "#64C4FF" },
+        { name: "Alexander Albon", team: "Williams", color: "#64C4FF" },
+        { name: "Liam Lawson", team: "Racing Bulls", color: "#6692FF" },
+        { name: "Arvid Lindblad", team: "Racing Bulls", color: "#6692FF" },
+        { name: "Esteban Ocon", team: "Haas", color: "#B6BABD" },
+        { name: "Oliver Bearman", team: "Haas", color: "#B6BABD" },
+        { name: "Nico Hülkenberg", team: "Audi", color: "#52E252" },
+        { name: "Gabriel Bortoleto", team: "Audi", color: "#52E252" },
+        { name: "Sergio Pérez", team: "Cadillac", color: "#151515" },
+        { name: "Valtteri Bottas", team: "Cadillac", color: "#151515" }
+    ];
+
+    const tracks = [
+        { name: "İstanbul Park (Türkiye)", asphalt: "#35353b", grass: "#1d4022", kerb1: "#ffcc00", kerb2: "#cc0000" },
+        { name: "Monaco Grand Prix", asphalt: "#333338", grass: "#1e4d2b", kerb1: "#e10600", kerb2: "#ffffff" },
+        { name: "Monza (İtalya)", asphalt: "#2c2c30", grass: "#2b4d1e", kerb1: "#ffffff", kerb2: "#003366" },
+        { name: "Silverstone (İngiltere)", asphalt: "#38383f", grass: "#173b22", kerb1: "#002d62", kerb2: "#ffffff" },
+        { name: "Spa-Francorchamps (Belçika)", asphalt: "#25252b", grass: "#1b381b", kerb1: "#ffcc00", kerb2: "#111111" }
+    ];
+
+    let selectedDriverIndex = 0;
+    let selectedTrackIndex = 0;
+    let gameState = "MENU";
+
+    const driverGridEl = document.getElementById("driver-grid");
+    const trackGridEl = document.getElementById("track-grid");
+    const menuScreen = document.getElementById("menu-screen");
+    const startLightsScreen = document.getElementById("start-lights-screen");
+    const gameoverScreen = document.getElementById("gameover-screen");
+    const startBtn = document.getElementById("start-btn");
+    const restartBtn = document.getElementById("restart-btn");
+    const hudEl = document.getElementById("hud");
+    const controlsHintEl = document.getElementById("controls-hint");
+    const hudTrack = document.getElementById("hud-track");
+    const hudDriver = document.getElementById("hud-driver");
+    const hudSpeed = document.getElementById("hud-speed");
+    const hudScore = document.getElementById("hud-score");
+    const goTitle = document.getElementById("go-title");
+    const goStats = document.getElementById("go-stats");
+    const lightsText = document.getElementById("lights-text");
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function initSelections() {
+        trackGridEl.innerHTML = "";
+        tracks.forEach((t, index) => {
+            const card = document.createElement("div");
+            card.className = `card ${index === selectedTrackIndex ? "selected" : ""}`;
+            card.innerHTML = `<div class="name">${t.name}</div>`;
+            card.onclick = () => {
+                document.querySelectorAll("#track-grid .card").forEach(c => c.classList.remove("selected"));
+                card.classList.add("selected");
+                selectedTrackIndex = index;
+            };
+            trackGridEl.appendChild(card);
+        });
+
+        driverGridEl.innerHTML = "";
+        drivers.forEach((d, index) => {
+            const card = document.createElement("div");
+            card.className = `card ${index === selectedDriverIndex ? "selected" : ""}`;
+            card.innerHTML = `<div class="name">${d.name}</div><div class="sub">${d.team}</div>`;
+            card.onclick = () => {
+                document.querySelectorAll("#driver-grid .card").forEach(c => c.classList.remove("selected"));
+                card.classList.add("selected");
+                selectedDriverIndex = index;
+            };
+            driverGridEl.appendChild(card);
+        });
+    }
+    initSelections();
+
+    let playerX, playerY, targetX;
+    let roadOffset = 0;
+    let obstacles = [];
+    let score = 0;
+    let gameSpeed = 1;
+    let targetGameSpeed = 6;
+    let spawnTimer = 0;
+
+    function startSequence() {
+        menuScreen.style.display = "none";
+        gameoverScreen.style.display = "none";
+        startLightsScreen.style.display = "flex";
+        
+        for (let i = 1; i <= 5; i++) {
+            document.getElementById(`l${i}`).classList.remove("active");
+        }
+        lightsText.innerText = "Işıkları Bekle...";
+
+        let currentLight = 1;
+        let lightInterval = setInterval(() => {
+            if (currentLight <= 5) {
+                document.getElementById(`l${currentLight}`).classList.add("active");
+                currentLight++;
+            } else {
+                clearInterval(lightInterval);
+                setTimeout(() => {
+                    for (let i = 1; i <= 5; i++) {
+                        document.getElementById(`l${i}`).classList.remove("active");
+                    }
+                    lightsText.innerText = "IŞIKLAR SÖNDÜ!";
+                    setTimeout(() => {
+                        startLightsScreen.style.display = "none";
+                        beginRace();
+                    }, 600);
+                }, 800 + Math.random() * 800);
+            }
+        }, 800);
+    }
+
+    function beginRace() {
+        hudEl.style.display = "flex";
+        controlsHintEl.style.display = "block";
+
+        playerX = canvas.width / 2;
+        targetX = playerX;
+        playerY = canvas.height - 120;
+        score = 0;
+        gameSpeed = 1.5;
+        targetGameSpeed = 6;
+        obstacles = [];
+        spawnTimer = 0;
+        roadOffset = 0;
+
+        hudTrack.innerText = `Pist: ${tracks[selectedTrackIndex].name.split(" ")[0]}`;
+        hudDriver.innerText = `Pilot: ${drivers[selectedDriverIndex].name}`;
+        gameState = "PLAYING";
+    }
+
+    startBtn.onclick = startSequence;
+    restartBtn.onclick = startSequence;
+
+    let isDragging = false;
+    let startTouchX = 0;
+
+    canvas.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        startTouchX = e.clientX;
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+        if (!isDragging || gameState !== "PLAYING") return;
+        let deltaX = e.clientX - startTouchX;
+        startTouchX = e.clientX;
+        targetX += deltaX * 1.3;
+        
+        // Pist genişletildiği için sınırları da ona göre güncelledik
+        let roadWidth = canvas.width * 0.88;
+        let minX = (canvas.width - roadWidth) / 2 + 25;
+        let maxX = (canvas.width + roadWidth) / 2 - 25;
+        if (targetX < minX) targetX = minX;
+        if (targetX > maxX) targetX = maxX;
+    });
+
+    window.addEventListener("pointerup", () => {
+        isDragging = false;
+    });
+
+    function spawnObstacle() {
+        let roadWidth = canvas.width * 0.88;
+        let minX = (canvas.width - roadWidth) / 2 + 25;
+        let maxX = (canvas.width + roadWidth) / 2 - 25;
+        let randomX = minX + Math.random() * (maxX - minX);
+
+        let rivalIndex;
+        do {
+            rivalIndex = Math.floor(Math.random() * drivers.length);
+        } while (rivalIndex === selectedDriverIndex);
+
+        obstacles.push({
+            x: randomX,
+            y: -100,
+            width: 40,
+            height: 74,
+            driver: drivers[rivalIndex],
+            speed: 2.5 + Math.random() * 2
+        });
+    }
+
+    function update() {
+        if (gameState !== "PLAYING") return;
+
+        if (gameSpeed < targetGameSpeed) {
+            gameSpeed += 0.015;
+        }
+
+        targetGameSpeed += 0.001;
+
+        playerX += (targetX - playerX) * 0.2;
+        roadOffset += gameSpeed;
+        score += Math.floor(gameSpeed);
+
+        spawnTimer++;
+        if (spawnTimer > Math.max(25, 50 - Math.floor(gameSpeed * 3))) {
+            spawnObstacle();
+            spawnTimer = 0;
+        }
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            obstacles[i].y += gameSpeed - obstacles[i].speed * 0.5;
+
+            let pWidth = 40;
+            let pHeight = 74;
+            if (
+                playerX - pWidth/2 < obstacles[i].x + obstacles[i].width/2 &&
+                playerX + pWidth/2 > obstacles[i].x - obstacles[i].width/2 &&
+                playerY - pHeight/2 < obstacles[i].y + obstacles[i].height/2 &&
+                playerY + pHeight/2 > obstacles[i].y - obstacles[i].height/2
+            ) {
+                gameState = "GAMEOVER";
+                hudEl.style.display = "none";
+                controlsHintEl.style.display = "none";
+                goTitle.innerText = "Kaza Yaptı!";
+                goStats.innerHTML = `Pist: <b>${tracks[selectedTrackIndex].name}</b><br>Pilot: <b>${drivers[selectedDriverIndex].name}</b><br>Toplam Skor: <b>${score}</b>`;
+                gameoverScreen.style.display = "flex";
+            }
+
+            if (obstacles[i].y > canvas.height + 100) {
+                obstacles.splice(i, 1);
+            }
+        }
+
+        hudSpeed.innerText = `Hız: ${Math.floor(60 + gameSpeed * 35)} km/s`;
+        hudScore.innerText = `Skor: ${score}`;
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (gameState === "PLAYING" || gameState === "GAMEOVER") {
+            const currentTrack = tracks[selectedTrackIndex];
+
+            ctx.fillStyle = currentTrack.grass;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Pist genişliği %78'den %88'e çıkarıldı
+            let roadWidth = canvas.width * 0.88;
+            let roadLeft = (canvas.width - roadWidth) / 2;
+            
+            ctx.fillStyle = currentTrack.asphalt;
+            ctx.fillRect(roadLeft, 0, roadWidth, canvas.height);
+
+            let stripeWidth = 12;
+            let stripeHeight = 40;
+            let numStripes = Math.ceil(canvas.height / stripeHeight) + 1;
+            let offsetMod = roadOffset % (stripeHeight * 2);
+
+            for (let i = -1; i < numStripes; i++) {
+                let yPos = i * stripeHeight + offsetMod;
+                ctx.fillStyle = i % 2 === 0 ? currentTrack.kerb1 : currentTrack.kerb2;
+                ctx.fillRect(roadLeft, yPos, stripeWidth, stripeHeight);
+                ctx.fillRect(roadLeft + roadWidth - stripeWidth, yPos, stripeWidth, stripeHeight);
+            }
+
+            let dashHeight = 30;
+            let dashGap = 20;
+            let dashMod = roadOffset % (dashHeight + dashGap);
+            ctx.fillStyle = "#ffffff";
+            for (let i = -1; i < Math.ceil(canvas.height / (dashHeight + dashGap)) + 1; i++) {
+                let yPos = i * (dashHeight + dashGap) + dashMod;
+                ctx.fillRect(canvas.width / 2 - 3, yPos, 6, dashHeight);
+            }
+
+            obstacles.forEach(obs => {
+                drawF1Car(obs.x, obs.y, obs.width, obs.height, obs.driver.color, false);
+            });
+
+            drawF1Car(playerX, playerY, 40, 74, drivers[selectedDriverIndex].color, true);
+        }
+    }
+
+    function drawF1Car(x, y, w, h, baseColor, isPlayer) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.fillStyle = "#111";
+        ctx.fillRect(-w/2 - 2, h/2 - 10, w + 4, 8);
+
+        ctx.fillStyle = baseColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -h/2);
+        ctx.lineTo(w/2 - 4, -h/2 + 20);
+        ctx.lineTo(w/2 - 2, h/2 - 5);
+        ctx.lineTo(-w/2 + 2, h/2 - 5);
+        ctx.lineTo(-w/2 + 4, -h/2 + 20);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#111";
+        ctx.fillRect(-6, -5, 12, 18);
+        ctx.fillStyle = isPlayer ? "#ffcc00" : "#ffffff";
+        ctx.beginPath();
+        ctx.arc(0, 2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#111";
+        ctx.fillRect(-w/2 - 4, -h/2, w + 8, 6);
+
+        ctx.fillStyle = "#0a0a0a";
+        ctx.fillRect(-w/2 - 6, -h/2 + 8, 6, 16);
+        ctx.fillRect(w/2, -h/2- 22, 7, 18);
+
+ctx.restore();
+}
+
+function loop() {
+update();
+draw();
+requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
+
